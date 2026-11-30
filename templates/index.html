@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>遊戲王 UNO</title>
+  <style>
+    :root { --ink:#243044; --muted:#68758a; --paper:#f5f3ed; --panel:#fffefa; --line:#e6e2d8; --accent:#6b55d9; }
+    * { box-sizing:border-box }
+    body { margin:0; font-family: "Noto Sans TC", system-ui, sans-serif; color:var(--ink); background:radial-gradient(circle at top left,#e8e3ff 0,transparent 32%), var(--paper); min-height:100vh; }
+    .wrap { max-width:1100px; margin:0 auto; padding:28px 18px 60px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .logo { width:52px; height:52px; border-radius:16px; display:grid; place-items:center; color:white; font-size:27px; font-weight:900; background:linear-gradient(135deg,#ef5350,#f6c945,#45b879,#438ee8); box-shadow:0 8px 20px #3332; }
+    h1 { font-size:clamp(25px,4vw,36px); margin:0; letter-spacing:1px; }
+    .sub { color:var(--muted); margin-top:3px; font-size:13px; }
+    .pill { background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 13px; color:var(--muted); font-size:13px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 10px 30px #34302a0b; }
+    .setup { max-width:600px; margin:35px auto; }
+    h2 { margin:0 0 14px; font-size:21px; }
+    label { display:block; font-size:13px; color:var(--muted); margin:12px 0 6px; }
+    input, select { width:100%; border:1px solid #d9d5cb; border-radius:12px; padding:12px 13px; font:inherit; background:white; color:var(--ink); }
+    button { border:0; border-radius:12px; padding:11px 16px; font:inherit; font-weight:700; cursor:pointer; transition:.15s transform,.15s opacity; }
+    button:hover { transform:translateY(-1px); } button:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+    .primary { color:white; background:var(--accent); }
+    .secondary { color:var(--ink); background:#eeecf5; }
+    .danger { color:#fff; background:#d94b56; }
+    .start-btn { width:100%; margin-top:18px; padding:14px; }
+    .rules { margin-top:20px; padding:16px; background:#f7f6fb; border-radius:15px; color:#586276; line-height:1.8; font-size:13px; }
+    .hidden { display:none !important; }
+    .game-grid { display:grid; grid-template-columns:1fr 300px; gap:18px; align-items:start; }
+    .statusbar { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:16px; }
+    .stat { flex:1; min-width:115px; padding:13px 15px; background:#fff; border:1px solid var(--line); border-radius:15px; }
+    .stat small { display:block; color:var(--muted); font-size:12px; margin-bottom:4px; }
+    .stat strong { font-size:18px; }
+    .table-area { min-height:230px; display:flex; align-items:center; justify-content:center; gap:20px; flex-wrap:wrap; background:linear-gradient(135deg,#f0edf9,#f8f5ec); border-radius:18px; padding:20px; }
+    .card { width:112px; height:158px; border-radius:15px; color:white; display:flex; flex-direction:column; justify-content:space-between; padding:12px; box-shadow:0 7px 15px #0002; border:4px solid #fff9; position:relative; overflow:hidden; }
+    .card .big { font-size:35px; font-weight:900; text-align:center; align-self:center; text-shadow:0 2px 4px #0003; }
+    .card .small { font-size:12px; font-weight:800; }
+    .card.red { background:#e95353; } .card.yellow { background:#e9b82f; color:#3d3215; } .card.green { background:#36a96e; } .card.blue { background:#397fd0; }
+    .card.wild { background:conic-gradient(#e95353,#e9b82f,#36a96e,#397fd0,#e95353); }
+    .card.quiz { background:linear-gradient(145deg,#4e3da6,#8a5bd6); }
+    .table-caption { text-align:center; color:var(--muted); font-size:13px; }
+    .players { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-top:16px; }
+    .player { padding:12px; border:1px solid var(--line); border-radius:14px; background:#fff; min-width:0; }
+    .player.active { border:2px solid var(--accent); background:#f7f5ff; }
+    .player strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .player small { color:var(--muted); }
+    .side h3 { margin:0 0 12px; font-size:17px; }
+    .hand { display:flex; flex-wrap:wrap; gap:10px; }
+    .hand .card { width:92px; height:132px; padding:9px; cursor:pointer; }
+    .hand .card .big { font-size:27px; }
+    .hand .card .small { font-size:10px; }
+    .hand .card.disabled { filter:grayscale(.7); opacity:.4; cursor:not-allowed; }
+    .hand .card.playable { outline:3px solid #8d7be8; outline-offset:2px; }
+    .hand-note { color:var(--muted); font-size:12px; margin:0 0 12px; }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:16px; }
+    .message { margin-top:15px; border-radius:14px; padding:13px 15px; background:#f3f0ff; color:#51429e; line-height:1.6; }
+    .phase-box { margin-top:16px; padding:17px; border:1px solid #ddd5ff; background:#faf9ff; border-radius:16px; }
+    .phase-box h3 { margin:0 0 8px; }
+    .choice-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .color-choice { color:white; min-width:75px; }
+    .color-choice.red { background:#e95353; } .color-choice.yellow { background:#e9b82f; color:#3d3215; } .color-choice.green { background:#36a96e; } .color-choice.blue { background:#397fd0; }
+    .error { color:#b42332; margin-top:10px; font-size:13px; }
+    .foot { text-align:center; color:#8991a0; font-size:12px; margin-top:22px; }
+    @media(max-width:800px) { .game-grid { grid-template-columns:1fr; } .players { grid-template-columns:repeat(2,1fr); } header { align-items:flex-start; } .pill { display:none; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">王</div>
+      <div><h1>遊戲王 UNO</h1><div class="sub">把知識變成你的王牌</div></div>
+    </div>
+    <div class="pill">2–4 位玩家 · 每人 7 張牌</div>
+  </header>
+
+  <section id="setup" class="panel setup">
+    <h2>開始一場新遊戲</h2>
+    <p style="color:var(--muted);font-size:14px;line-height:1.6">輸入玩家名稱，接著輪流使用同一台裝置遊玩。每位玩家的手牌只會在自己的回合顯示。</p>
+    <div id="nameFields">
+      <label>玩家人數</label>
+      <select id="playerCount" onchange="renderNameFields()">
+        <option value="2">2 位玩家</option><option value="3">3 位玩家</option><option value="4">4 位玩家</option>
+      </select>
+      <div id="names"></div>
+    </div>
+    <button class="primary start-btn" onclick="startGame()">開始遊戲</button>
+    <div id="setupError" class="error"></div>
+    <div class="rules">
+      <b>遊戲規則</b><br>
+      🔴 紅色：食物　🟡 黃色：明星或動漫<br>
+      🟢 綠色：國家或城市　🔵 藍色：動物<br>
+      🌈 變色牌：指定下一個顏色<br>
+      ⚡ 搶答＋2：答對者指定一人抽 2 張；兩人遊戲免抽<br>
+      剩最後一張牌要喊「知識王」，漏喊且被抓到抽 2 張。
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="statusbar">
+      <div class="stat"><small>目前回合</small><strong id="currentPlayer">—</strong></div>
+      <div class="stat"><small>目前顏色 / 分類</small><strong id="currentColor">—</strong></div>
+      <div class="stat"><small>牌堆剩餘</small><strong id="deckCount">—</strong></div>
+      <div class="stat"><small>棄牌堆頂端</small><strong id="topCardName">—</strong></div>
+    </div>
+    <div class="game-grid">
+      <main class="panel">
+        <h2>遊戲桌</h2>
+        <div class="table-area">
+          <div>
+            <div class="card" id="topCard"><span class="small">目前牌面</span><span class="big">—</span><span class="small">遊戲王 UNO</span></div>
+            <div class="table-caption" style="margin-top:9px">棄牌堆頂端</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:42px">🂠</div>
+            <b id="deckLabel">牌堆</b>
+            <div class="table-caption">點選「抽一張」</div>
+          </div>
+        </div>
+        <div class="players" id="players"></div>
+        <div class="message" id="message">遊戲開始！</div>
+        <div id="phaseArea"></div>
+      </main>
+      <aside class="panel side">
+        <h3 id="handTitle">你的手牌</h3>
+        <p class="hand-note" id="handNote">點選可出的牌即可打出。</p>
+        <div class="hand" id="hand"></div>
+        <div class="actions" id="turnActions">
+          <button class="secondary" onclick="drawCard()">抽一張牌</button>
+          <button class="danger" onclick="location.reload()">重新開始</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <div class="foot">遊戲王 UNO · 本機 Flask 網頁版</div>
+</div>
+
+<script>
+let state = null;
+let hand = [];
+let currentHandPlayer = null;
+const colorClass = {"紅":"red","黃":"yellow","綠":"green","藍":"blue"};
+
+function renderNameFields() {
+  const n = Number(document.getElementById("playerCount").value);
+  const box = document.getElementById("names");
+  box.innerHTML = "";
+  for (let i=0;i<n;i++) {
+    const label = document.createElement("label");
+    label.textContent = `玩家 ${i+1} 名稱`;
+    const input = document.createElement("input");
+    input.id = `name${i}`;
+    input.placeholder = `玩家 ${i+1}`;
+    input.value = `玩家 ${i+1}`;
+    box.append(label,input);
+  }
+}
+renderNameFields();
+
+async function api(url, data={}) {
+  const res = await fetch(url, {
+    method: url.startsWith("/api/state") ? "GET" : "POST",
+    headers: {"Content-Type":"application/json"},
+    body: url.startsWith("/api/state") ? undefined : JSON.stringify(data)
+  });
+  const payload = await res.json();
+  if (!res.ok) throw new Error(payload.error || "發生錯誤");
+  return payload;
+}
+function showError(err) { document.getElementById("message").textContent = err.message; }
+
+async function startGame() {
+  const n = Number(document.getElementById("playerCount").value);
+  const names = [];
+  for(let i=0;i<n;i++) names.push(document.getElementById(`name${i}`).value.trim() || `玩家${i+1}`);
+  try {
+    const data = await api("/api/start", {names});
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+    render(data);
+  } catch(e) { document.getElementById("setupError").textContent = e.message; }
+}
+function cardText(card) {
+  if(card.type==="number") return `${card.color} ${card.value}`;
+  return card.type==="wild" ? "變色" : "搶答＋2";
+}
+function cardClass(card) {
+  if(card.type==="wild") return "wild";
+  if(card.type==="quiz") return "quiz";
+  return colorClass[card.color];
+}
+function makeCard(card, playable=false, index=null) {
+  const el = document.createElement("button");
+  el.className = `card ${cardClass(card)} ${playable ? "playable" : "disabled"}`;
+  el.innerHTML = `<span class="small">${card.type==="number" ? card.color+"色 · "+({"紅":"食物","黃":"明星或動漫","綠":"國家或城市","藍":"動物"}[card.color]) : "特殊牌"}</span><span class="big">${card.type==="number" ? card.value : (card.type==="wild" ? "🌈" : "⚡")}</span><span class="small">${card.type==="number" ? "遊戲王 UNO" : cardText(card)}</span>`;
+  if(index !== null && playable) el.onclick = () => playCard(index);
+  else el.disabled = true;
+  return el;
+}
+function render(data) {
+  state = data.state;
+  hand = data.hand || [];
+  currentHandPlayer = state.current;
+  document.getElementById("currentPlayer").textContent = state.current_player;
+  document.getElementById("currentColor").textContent = `${state.current_color}色 / ${state.current_topic}`;
+  document.getElementById("deckCount").textContent = `${state.deck_count} 張`;
+  document.getElementById("topCardName").textContent = state.top_label;
+  document.getElementById("deckLabel").textContent = `剩 ${state.deck_count} 張`;
+  document.getElementById("message").textContent = state.message;
+
+  const top = document.getElementById("topCard");
+  top.className = `card ${cardClass(state.top_card)}`;
+  top.innerHTML = `<span class="small">目前牌面</span><span class="big">${state.top_card.type==="number" ? state.top_card.value : (state.top_card.type==="wild" ? "🌈" : "⚡")}</span><span class="small">${state.top_label}</span>`;
+
+  const players = document.getElementById("players");
+  players.innerHTML = "";
+  state.players.forEach((p,i)=>{
+    const div=document.createElement("div");
+    div.className="player"+(i===state.current ? " active":"");
+    div.innerHTML=`<strong>${escapeHtml(p.name)}</strong><small>${p.count} 張手牌 ${i===state.current ? " · 目前回合":""}</small>`;
+    players.appendChild(div);
+  });
+
+  const handBox = document.getElementById("hand");
+  handBox.innerHTML = "";
+  const canShowHand = state.phase === "turn";
+  document.getElementById("handTitle").textContent = `${state.current_player} 的手牌`;
+  document.getElementById("handNote").textContent = canShowHand ? "點選紫色外框的牌即可打出。" : (state.phase === "drawn" ? "請選擇要不要打出剛抽到的牌。" : "目前正在處理特殊效果。");
+  if(canShowHand) {
+    hand.forEach(c=>handBox.appendChild(makeCard(c,c.playable,c.index)));
+  } else {
+    const note=document.createElement("div");
+    note.style.color="#7b8494"; note.textContent="請先完成目前的遊戲事件。";
+    handBox.appendChild(note);
+  }
+  document.getElementById("turnActions").classList.toggle("hidden", !["turn","drawn"].includes(state.phase) || state.phase==="drawn");
+  renderPhase();
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function refresh() {
+  try { render(await api(`/api/state?player=${state.current}`)); }
+  catch(e) { showError(e); }
+}
+async function playCard(index) {
+  const card=hand.find(c=>c.index===index);
+  let color=null;
+  if(card && card.type==="wild") {
+    color=prompt("請輸入指定顏色：紅、黃、綠、藍");
+    if(!["紅","黃","綠","藍"].includes(color)) return;
+  }
+  try { render(await api("/api/play",{index,color})); }
+  catch(e) { showError(e); }
+}
+async function drawCard() {
+  try { render(await api("/api/draw",{})); }
+  catch(e) { showError(e); }
+}
+function renderPhase() {
+  const area=document.getElementById("phaseArea");
+  area.innerHTML="";
+  const phase=state.phase;
+  if(phase==="finished") {
+    area.innerHTML=`<div class="phase-box"><h3>🏆 遊戲結束</h3><p>恭喜 ${escapeHtml(state.winner)} 成為知識王！</p><button class="primary" onclick="location.reload()">再玩一場</button></div>`;
+    document.getElementById("turnActions").classList.add("hidden");
+    return;
+  }
+  if(phase==="shout") {
+    area.innerHTML=`<div class="phase-box"><h3>📣 知識王時間！</h3><p>${escapeHtml(state.pending_shout_name)} 只剩最後一張牌。是否有喊出「知識王」？</p><div class="choice-row"><button class="primary" onclick="shout(true)">有喊！</button><button class="secondary" onclick="shout(false)">忘記喊</button></div></div>`;
+  } else if(phase==="catch") {
+    area.innerHTML=`<div class="phase-box"><h3>👀 抓漏時間</h3><p>下一位玩家出牌前，是否有人抓到 ${escapeHtml(state.pending_shout_name)} 沒有喊「知識王」？</p><div class="choice-row"><button class="danger" onclick="catchShout(true)">抓到！罰抽 2 張</button><button class="secondary" onclick="catchShout(false)">沒人抓到，繼續</button></div></div>`;
+  } else if(phase==="quiz") {
+    const q=state.quiz;
+    const responder=q.eligible[q.position];
+    const name=state.players[responder].name;
+    area.innerHTML=`<div class="phase-box"><h3>⚡ 搶答＋2｜${escapeHtml(q.category)}</h3><p style="font-size:18px;font-weight:800">${escapeHtml(q.question)}</p><p>目前作答玩家：<b>${escapeHtml(name)}</b></p><label>輸入答案</label><input id="quizAnswer" placeholder="輸入你的答案"><div class="choice-row"><button class="primary" onclick="submitAnswer()">送出答案</button></div></div>`;
+  } else if(phase==="quiz_target") {
+    const winner=state.players[state.quiz.winner].name;
+    let buttons="";
+    state.players.forEach((p,i)=>{ if(i!==state.quiz.winner) buttons+=`<button class="secondary" onclick="chooseTarget(${i})">${escapeHtml(p.name)} 抽 2 張</button>`; });
+    area.innerHTML=`<div class="phase-box"><h3>🎉 ${escapeHtml(winner)} 答對了！</h3><p>請指定一位其他玩家抽取 2 張牌。</p><div class="choice-row">${buttons}</div></div>`;
+  } else if(phase==="drawn") {
+    const last=hand[hand.length-1];
+    const playable=last && last.playable;
+    area.innerHTML=`<div class="phase-box"><h3>抽牌完成</h3><p>${playable ? "抽到的牌可以出牌，要立即打出嗎？" : "抽到的牌不能出，請結束回合。"}</p><div class="choice-row">${playable ? '<button class="primary" onclick="afterDraw(true)">立即出牌</button>' : ''}<button class="secondary" onclick="afterDraw(false)">保留並換人</button></div></div>`;
+    document.getElementById("turnActions").classList.add("hidden");
+  }
+}
+async function shout(shouted) {
+  try { render(await api("/api/shout",{shouted})); } catch(e) { showError(e); }
+}
+async function catchShout(caught) {
+  try { render(await api("/api/catch",{caught})); } catch(e) { showError(e); }
+}
+async function submitAnswer() {
+  const answer=document.getElementById("quizAnswer").value;
+  try {
+    const data=await api("/api/quiz-answer",{answer});
+    render(data);
+  } catch(e) { showError(e); }
+}
+async function chooseTarget(target) {
+  try { render(await api("/api/quiz-target",{target})); } catch(e) { showError(e); }
+}
+async function afterDraw(play) {
+  let color=null;
+  if(play && hand.length && hand[hand.length-1].type==="wild") {
+    color=prompt("請輸入指定顏色：紅、黃、綠、藍");
+    if(!["紅","黃","綠","藍"].includes(color)) return;
+  }
+  try { render(await api("/api/after-draw",{play,color})); } catch(e) { showError(e); }
+}
+</script>
+</body>
+</html>
